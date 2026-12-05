@@ -1,0 +1,16 @@
+# 공공데이터 가공본 — 누구나 읽기 가능(GIS 스튜디오가 다른 주소에서 읽음)
+/*
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
+# 목록 파일·관리 화면은 늘 최신으로
+/manifest.json
+  Cache-Control: no-cache
+/admin.html
+  Cache-Control: no-cache
+/cache/*
+  Cache-Control: no-cache
+# 버전 폴더의 파일은 바뀌지 않음 (새 갱신은 새 버전 폴더)
+/schools/*
+  Cache-Control: public, max-age=31536000, immutable
+/rtms-apt/*
+  Cache-Control: public, max-age=31536000, immutable
