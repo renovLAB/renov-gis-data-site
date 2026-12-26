@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RE:NOV GIS 데이터 갱신 현황</title>
+<style>
+body{font-family:Pretendard,'Malgun Gothic',sans-serif;max-width:960px;margin:32px auto;padding:0 16px;color:#24211e;background:#f7f5f1;line-height:1.55}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:28px 0 8px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}th,td{border-bottom:1px solid #ddd7ce;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#ece8e1;font-weight:600}.muted{color:#746d65}.ok{color:#2e7d32}.held{color:#9a6700;font-weight:600}.fail{color:#b42318;font-weight:600}
+a.btn{display:inline-block;background:#11100f;color:#fff;text-decoration:none;padding:8px 14px;border-radius:6px;font-size:13px;margin:4px 6px 4px 0}a.btn:hover{background:#9a7d60}
+.note{background:#fff;border:1px solid #ddd7ce;border-radius:8px;padding:10px 12px;font-size:13px}
+</style></head>
+<body>
+<h1>RE:NOV GIS 데이터 갱신 현황</h1>
+<p class="muted" id="updated">불러오는 중…</p>
+<p>
+  <a class="btn" id="run" href="#" target="_blank" rel="noopener">지금 갱신 · 보류 반영 · 되돌리기 (GitHub)</a>
+  <a class="btn" id="history" href="#" target="_blank" rel="noopener" style="background:#746d65">실행 기록 자세히 (GitHub)</a>
+</p>
+<div class="note">갱신 버튼은 GitHub 저장소의 <b>Run workflow</b> 화면으로 연결됩니다. 저장소 주인으로 GitHub에 로그인해야 실행할 수 있어서, 이 화면이 공개되어도 다른 사람은 갱신하지 못합니다. 이 화면에는 비밀 값이 없습니다.</div>
+<h2>데이터</h2>
+<table><thead><tr><th>데이터</th><th>상태</th><th>현재 버전</th><th>건수</th><th>자료 기준</th><th>범위</th><th>보관 버전</th><th>마지막 갱신</th></tr></thead><tbody id="ds"></tbody></table>
+<h2>최근 실행</h2>
+<table><thead><tr><th>시각</th><th>실행</th><th>걸린 시간</th><th>결과</th></tr></thead><tbody id="runs"></tbody></table>
+<p class="muted" style="font-size:12px;margin-top:24px">[라이선스] Copyright (c) RENOV Space Lab. 설치·사용은 허용되나 사전 서면 허락 없는 재가공 및 재배포를 금지합니다. 자세한 내용은 플러그인 폴더의 LICENSE.txt를 참고하세요.</p>
+<script>
+const REPO = "https://github.com/renovLAB/renov-gis-data";
+document.getElementById("run").href = REPO + "/actions/workflows/update.yml";
+document.getElementById("history").href = REPO + "/actions";
+const NAMES = { schools: "학교 위치", "rtms-apt": "아파트 매매 실거래가" };
+const t = (s) => (s ? new Date(s).toLocaleString("ko-KR") : "-");
+const cell = (tr, text, cls) => { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.append(td); };
+fetch("manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))).then((m) => {
+  document.getElementById("updated").textContent = "목록 갱신 " + t(m.갱신시각);
+  const tb = document.getElementById("ds");
+  for (const [name, d] of Object.entries(m.datasets || {})) {
+    const tr = document.createElement("tr");
+    cell(tr, NAMES[name] || name);
+    const st = d.상태 || "-";
+    cell(tr, st + (d.held ? " — " + d.held.사유.join(" ") : ""), st === "보류" ? "held" : "ok");
+    cell(tr, d.current || "-"); cell(tr, d.건수 != null ? d.건수.toLocaleString("ko-KR") : "-");
+    cell(tr, d.자료기준일 || "-"); cell(tr, d.범위 || "-"); cell(tr, (d.versions || []).join(", ")); cell(tr, t(d.갱신시각));
+    tb.append(tr);
+  }
+  const rb = document.getElementById("runs");
+  for (const r of m.runs || []) {
+    const tr = document.createElement("tr");
+    cell(tr, t(r.시각)); cell(tr, r.실행); cell(tr, (r.걸린초 ?? 0) + "초");
+    const bad = (r.결과 || []).some((x) => x.error);
+    cell(tr, (r.결과 || []).map((x) => (NAMES[x.dataset] || x.dataset) + ": " + (x.error ? "실패 — " + x.error : x.작업 || (x.accepted ? "반영" : "보류") + (x.count != null ? " " + x.count.toLocaleString("ko-KR") + "건" : ""))).join(" / "), bad ? "fail" : "");
+    rb.append(tr);
+  }
+}).catch((e) => { document.getElementById("updated").textContent = "목록을 불러오지 못했습니다: " + e.message; });
+</script>
+</body></html>
